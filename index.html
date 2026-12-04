@@ -9,29 +9,96 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
 main{max-width:520px;margin:0 auto;padding:32px 16px}
 .k{letter-spacing:.12em;font-size:12px;color:#8a7a55;text-transform:uppercase;margin:0}
 h1{font-size:24px;margin:4px 0 4px;color:#1f3a5f}
-.sub{margin:0 0 24px;color:#5b6675;font-size:14px}
+h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a7a55;margin:24px 0 10px}
+.sub{margin:0 0 8px;color:#5b6675;font-size:14px}
 a.card{display:block;background:#fff;border:1px solid #e3ddcf;border-left:4px solid #c9a227;border-radius:10px;padding:16px;margin:0 0 12px;text-decoration:none;color:inherit}
 a.card:hover{border-color:#c9a227}
 a.card b{display:block;font-size:17px;color:#1f3a5f;margin-bottom:4px}
 a.card span{font-size:14px;color:#5b6675}
+.wait{color:#5b6675;font-size:14px;padding:16px 0}
 footer{font-size:12px;color:#8b93a0;margin-top:24px}
+a.card.ext b::after{content:" \2197";font-weight:400;color:#8a7a55}
+.about{background:#fff;border:1px solid #e3ddcf;border-top:4px solid #1f3a5f;border-radius:12px;padding:18px;margin:16px 0 8px}
+.about h3{margin:0 0 8px;font-size:18px;color:#1f3a5f}
+.about p{margin:0 0 10px;font-size:15px;line-height:1.55;color:#33404f}
+.about dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 12px;font-size:14px}
+.about dt{color:#8a7a55;font-weight:600;letter-spacing:.02em}
+.about dd{margin:0;color:#1d2a3a;white-space:pre-line}
+.about dd a{color:#1f3a5f;font-weight:600}
+.social{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.social a{font-size:14px;font-weight:600;color:#1f3a5f;border:1px solid #d9d2c1;border-radius:20px;padding:6px 12px;text-decoration:none;background:#faf8f3}
 </style>
 </head>
 <body>
 <main>
 <p class="k">The Boys' Brigade in Malaysia</p>
 <h1>2nd Puchong Company</h1>
-<p class="sub">Forms for members, parents and officers</p>
-<a class="card" href="register/"><b>New member registration 新会员登记</b><span>For parents of new members, and new officers.</span></a>
-<a class="card" href="order/"><b>Uniform and badge order</b><span>Order items and get your invoice by email.</span></a>
-<a class="card" href="apply/"><b>Award application</b><span>Apply for awards you have completed and attach your proof.</span></a>
-<a class="card" href="fees/"><b>Membership fee 会费</b><span>Pay the yearly membership fee and attach the bank receipt.</span></a>
-<a class="card" href="leave/"><b>Study leave 学习假</b><span>Apply for study leave before exams.</span></a>
-<a class="card" href="events/"><b>Events</b><span>Register for camps, outings and services.</span></a>
-<a class="card" href="parade-order/"><b>Parade Order</b><span>This month's Saturday programme, duties and reminders.</span></a>
-<a class="card" href="loan/"><b>Borrow company assets</b><span>For other companies and churches: tents, stoves, speakers and more.</span></a>
-<a class="card" href="attendance/"><b>Squad attendance</b><span>For squad leaders on parade night. Needs the Parade PIN.</span></a>
+<p class="sub">Forms and links for members, parents and friends</p>
+<div id="about"></div>
+<div id="list"><p class="wait">Loading the forms&hellip;</p></div>
 <footer>B-13-0, Jalan BK 5A/2, Bandar Kinrara, 47100 Puchong, Selangor</footer>
 </main>
+<script>
+/* 2nd Puchong Company (02PCH). Officers turn each form on or off, and set its category, order and wording,
+   in Officer Dashboard › Links › Public forms home page, with the About us block and links (such as Media and photos). This page reads that list from Apps Script.
+   You should not need to edit this file. The list below is only used if the live list cannot load. */
+var API = 'https://script.google.com/macros/s/AKfycbwEJSlHFP7YI2U1DkbX-32JYWKBl7sR22nxAL7GtG6VazONFg268pXXejODOdBy8MwhDA/exec';
+var FALLBACK = [
+  ['For members and parents', 'register/', 'New member registration 新会员登记', 'For parents of new members, and new officers.'],
+  ['For members and parents', 'order/', 'Uniform and badge order', 'Order items and get your invoice by email.'],
+  ['For members and parents', 'parade-order/', 'Parade Order', "This month's Saturday programme, duties and reminders."],
+  ['For members and parents', 'fees/', 'Membership fee 会费', 'Pay the yearly membership fee and attach the bank receipt.'],
+  ['For members and parents', 'leave/', 'Study leave 学习假', 'Apply for study leave before exams.'],
+  ['For members and parents', 'apply/', 'Award application', 'Apply for awards you have completed and attach your proof.'],
+  ['For members and parents', 'events/', 'Events', 'Register for camps, outings and services.'],
+  ['For squad leaders', 'attendance/', 'Squad attendance', 'For squad leaders on parade night. Needs the Parade PIN.'],
+  ['For other companies and churches', 'loan/', 'Borrow company assets', 'For other companies and churches: tents, stoves, speakers and more.']
+].map(function (r) { return { cat: r[0], path: r[1], title: r[2], sub: r[3] }; });
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function safePath(p) { return /^[a-z0-9\-]+\/$/.test(p) ? p : ''; }
+function safeUrl(u) { return /^https:\/\/[^\s<>"']+$/i.test(String(u || '')) ? String(u) : ''; }
+function renderAbout(a) {
+  if (!a) return;
+  var rows = [['Sections', a.sections], ['We meet', a.parades], ['Joining', a.join], ['Where', a.address], ['Contact', a.contact], ['Email', a.email]];
+  var html = '<section class="about">' + (a.heading ? '<h3>' + esc(a.heading) + '</h3>' : '') +
+    String(a.intro || '').split(/\n+/).filter(Boolean).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '<dl>';
+  rows.forEach(function (r) {
+    if (!String(r[1] || '').trim()) return;
+    var v = esc(r[1]);
+    if (r[0] === 'Where') v += '<br><a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(r[1]) + '" target="_blank" rel="noopener">Open in Google Maps</a>';
+    if (r[0] === 'Email' && /^[^\s@<>"]+@[^\s@<>"]+$/.test(r[1])) v = '<a href="mailto:' + esc(r[1]) + '">' + esc(r[1]) + '</a>';
+    html += '<dt>' + r[0] + '</dt><dd>' + v + '</dd>';
+  });
+  html += '</dl>';
+  var soc = [['Facebook', safeUrl(a.facebook)], ['Instagram', safeUrl(a.instagram)]].filter(function (x) { return x[1]; });
+  if (soc.length) html += '<div class="social">' + soc.map(function (x) { return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + x[0] + '</a>'; }).join('') + '</div>';
+  document.getElementById('about').innerHTML = html + '</section>';
+  document.querySelector('footer').style.display = 'none';
+}
+function render(items) {
+  var cats = [], html = '';
+  items.forEach(function (f) { if (cats.indexOf(f.cat) < 0 && (f.type === 'link' ? safeUrl(f.url) : safePath(f.path))) cats.push(f.cat); });
+  cats.forEach(function (c) {
+    html += '<h2>' + esc(c) + '</h2>';
+    items.forEach(function (f) {
+      if (f.cat !== c) return;
+      if (f.type === 'link') {
+        var u = safeUrl(f.url); if (!u) return;
+        html += '<a class="card ext" href="' + esc(u) + '" target="_blank" rel="noopener"><b>' + esc(f.title) + '</b>' + (f.sub ? '<span>' + esc(f.sub) + '</span>' : '') + '</a>';
+        return;
+      }
+      if (!safePath(f.path)) return;
+      html += '<a class="card" href="' + f.path + '"><b>' + esc(f.title) + '</b>' + (f.sub ? '<span>' + esc(f.sub) + '</span>' : '') + '</a>';
+    });
+  });
+  document.getElementById('list').innerHTML = html || '<p class="wait">No forms are open right now. Please check with the company officers.</p>';
+}
+var done = false;
+var timer = setTimeout(function () { if (!done) { done = true; render(FALLBACK); } }, 8000);
+fetch(API + '?api=home', { credentials: 'omit' })
+  .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(function (d) { if (!d || !d.ok || !Array.isArray(d.items)) throw new Error('bad list'); clearTimeout(timer); done = true; try { renderAbout(d.about); } catch (e) {} render(d.items); })
+  .catch(function () { if (!done) { clearTimeout(timer); done = true; render(FALLBACK); } });
+</script>
 </body>
 </html>
